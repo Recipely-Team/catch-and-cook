@@ -205,6 +205,27 @@ export const spriteArt = {
     32,
     `<path d="M18 30 C4 20 1 13 3 8 C5 2 13 1 18 8 C23 1 31 2 33 8 C35 13 32 20 18 30Z" fill="#000" fill-opacity="0.25" stroke="#FFF4E6" stroke-opacity="0.5" stroke-width="2.2" stroke-linejoin="round"/>`,
   ),
+  magnet: art(
+    44,
+    44,
+    `<circle cx="22" cy="22" r="20" fill="#FFF4E6" stroke="#5A3424" stroke-width="2.4"/>
+     <path d="M13 12 V24 a9 9 0 0 0 18 0 V12 h-6 V24 a3 3 0 0 1 -6 0 V12z" fill="#E85D4A" stroke="#5A3424" stroke-width="2" stroke-linejoin="round"/>
+     <rect x="13" y="12" width="6" height="5" fill="#E9EEF3" stroke="#5A3424" stroke-width="1.6"/><rect x="25" y="12" width="6" height="5" fill="#E9EEF3" stroke="#5A3424" stroke-width="1.6"/>`,
+  ),
+  slowmo: art(
+    44,
+    44,
+    `<circle cx="22" cy="22" r="20" fill="#E3F4FF" stroke="#5A3424" stroke-width="2.4"/>
+     <circle cx="22" cy="23" r="11" fill="#FFFFFF" stroke="#4F8FD1" stroke-width="2.6"/>
+     <path d="M22 16 V23 L27 26" stroke="#4F8FD1" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+     <rect x="19" y="8" width="6" height="4" rx="1.5" fill="#4F8FD1"/>`,
+  ),
+  heartUp: art(
+    44,
+    44,
+    `<circle cx="22" cy="22" r="20" fill="#FFE8EC" stroke="#5A3424" stroke-width="2.4"/>
+     <path d="M22 33 C11 25 9 19 10.5 15.5 C12 11 18 10.5 22 16 C26 10.5 32 11 33.5 15.5 C35 19 33 25 22 33Z" fill="#FF5C6E" stroke="#B5263A" stroke-width="2" stroke-linejoin="round"/>${shine(16, 16, 3, 1.8)}`,
+  ),
   bubble: art(24, 24, `<circle cx="12" cy="12" r="10" fill="#E8F7FF" fill-opacity="0.35" stroke="#FFFFFF" stroke-width="1.8" stroke-opacity="0.9"/>${shine(8, 8, 3, 1.6)}`),
   puff: art(32, 32, `<circle cx="16" cy="16" r="14" fill="#FFFFFF"/>`),
   steam: art(40, 40, `<circle cx="20" cy="20" r="18" fill="#FFFFFF"/>`),

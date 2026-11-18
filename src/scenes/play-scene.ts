@@ -5,7 +5,7 @@ import { SS } from '../systems/textures';
 import { Sfx } from '../systems/sfx';
 import { Tilt } from '../systems/tilt';
 import { GameKit } from '../systems/game-kit';
-import { catchInto, newOrder, nextDrop, pace, type Ingredient, type Order } from '../game/orders';
+import { POWER_SECONDS, catchInto, missing, newOrder, nextDrop, pace, type Ingredient, type Order, type Power } from '../game/orders';
 import { drawKitchen } from './kitchen';
 import { button, card, label } from './ui';
 
@@ -13,8 +13,9 @@ const S = 1 / SS;
 
 interface Falling {
   readonly img: Phaser.GameObjects.Image;
-  readonly kind: 'food' | 'sprout' | 'star';
+  readonly kind: 'food' | 'sprout' | 'star' | 'power';
   readonly item?: Ingredient;
+  readonly power?: Power;
   readonly spin: number;
   vy: number;
 }
@@ -43,6 +44,9 @@ export class PlayScene extends Phaser.Scene {
   private moodHold = 0;
   private isOver = false;
   private startedAt = 0;
+  private magnetT = 0;
+  private slowT = 0;
+  private powerHud!: { icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text };
   private keys?: Record<'left' | 'right' | 'a' | 'd', Phaser.Input.Keyboard.Key>;
   private hud!: {
     hearts: Phaser.GameObjects.Image[];
@@ -65,6 +69,8 @@ export class PlayScene extends Phaser.Scene {
     this.isOver = false;
     this.dragX = null;
     this.vx = 0;
+    this.magnetT = 0;
+    this.slowT = 0;
   }
 
   create(): void {
@@ -100,6 +106,10 @@ export class PlayScene extends Phaser.Scene {
     };
     button(this, W - 56, 50, 'II', () => this.togglePause(), { w: 72, h: 68, color: 0x8fb8d9, size: 30 }).setDepth(31);
     if (Tilt.isOn()) label(this, W - 150, 50, 'tilt', 22, '#5A3424', '#FFF4E6').setDepth(31);
+    this.powerHud = {
+      icon: this.add.image(W - 56, 128, 'magnet').setScale(S * 1.05).setDepth(31).setVisible(false),
+      text: label(this, W - 56, 168, '', 22, '#FFFFFF', '#5A3424').setDepth(31),
+    };
 
     this.order = newOrder(0);
     this.drawOrder(true);
@@ -122,6 +132,13 @@ export class PlayScene extends Phaser.Scene {
   override update(_t: number, delta: number): void {
     if (this.isOver) return;
     const dt = Math.min(delta, 34) / 1000;
+    this.magnetT = Math.max(0, this.magnetT - dt);
+    this.slowT = Math.max(0, this.slowT - dt);
+    const slow = this.slowT > 0 ? 0.45 : 1;
+    const active = this.magnetT > 0 ? 'magnet' : this.slowT > 0 ? 'slowmo' : null;
+    this.powerHud.icon.setVisible(active !== null);
+    if (active !== null) this.powerHud.icon.setTexture(active);
+    this.powerHud.text.setText(active === null ? '' : `${Math.ceil(active === 'magnet' ? this.magnetT : this.slowT)}s`);
     const { W } = viewSize(this);
     const margin = 70;
 
@@ -147,15 +164,20 @@ export class PlayScene extends Phaser.Scene {
 
     // Drops.
     const p = pace(this.ordersDone);
-    this.untilDrop -= delta;
+    this.untilDrop -= delta * slow;
     if (this.untilDrop <= 0) {
       this.spawn(p.fall);
       this.untilDrop = p.every * (0.75 + Math.random() * 0.5);
     }
     const rimY = this.bowl.y - 22;
+    const wanted = this.magnetT > 0 ? missing(this.order) : [];
     for (const f of this.falling) {
       f.vy = Math.min(f.vy + 300 * dt, p.fall * 1.25);
-      f.img.y += f.vy * dt;
+      f.img.y += f.vy * dt * slow;
+      if (f.kind === 'food' && f.item !== undefined && wanted.includes(f.item) && f.img.y > 140) {
+        const dx = this.bowl.x - f.img.x;
+        f.img.x += Phaser.Math.Clamp(dx, -420 * dt, 420 * dt);
+      }
       f.img.rotation += f.spin * dt;
       const inX = Math.abs(f.img.x - this.bowl.x) < Feel.bowlWidth / 2;
       if (f.img.active && f.img.y > rimY - 10 && f.img.y < rimY + 26 && inX) this.caught(f);
@@ -166,10 +188,14 @@ export class PlayScene extends Phaser.Scene {
 
   private spawn(fall: number): void {
     const d = nextDrop(this.order, this.ordersDone);
-    const key = d.kind === 'food' ? d.item : d.kind;
+    const key = d.kind === 'food' ? d.item : d.kind === 'power' ? d.power : d.kind;
     const x = Phaser.Math.Between(90, viewSize(this).W - 90);
     const img = this.add.image(x, -40, key).setScale(S * (d.kind === 'star' ? 1.3 : 1.1)).setDepth(8);
-    this.falling.push({ img, kind: d.kind, ...(d.kind === 'food' ? { item: d.item } : {}), spin: (Math.random() - 0.5) * 3, vy: fall * 0.6 });
+    if (d.kind === 'power') {
+      img.setScale(S * 1.15);
+      this.tweens.add({ targets: img, scale: S * 1.35, yoyo: true, repeat: -1, duration: 280 });
+    }
+    this.falling.push({ img, kind: d.kind, ...(d.kind === 'food' ? { item: d.item } : {}), ...(d.kind === 'power' ? { power: d.power } : {}), spin: d.kind === 'power' ? 0 : (Math.random() - 0.5) * 3, vy: fall * 0.6 });
   }
 
   private caught(f: Falling): void {
@@ -189,6 +215,21 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.tweens.add({ targets: this.bowl, scaleY: S * 0.86, duration: 70, yoyo: true });
+    if (f.kind === 'power' && f.power !== undefined) {
+      const pw = f.power;
+      if (pw === 'heartUp') {
+        this.hearts = Math.min(Feel.maxHearts, this.hearts + 1);
+        this.hud.hearts.forEach((h, i) => h.setTexture(i < this.hearts ? 'heart' : 'heartEmpty'));
+      } else if (pw === 'magnet') this.magnetT = POWER_SECONDS.magnet;
+      else this.slowT = POWER_SECONDS.slowmo;
+      this.addScore(25, x, y, pw === 'magnet' ? 'Magnet!' : pw === 'slowmo' ? 'Slow-mo!' : '+1 heart');
+      this.chef.setTexture('chef-happy');
+      this.moodHold = 700;
+      Sfx.star();
+      GameKit.haptic('light');
+      this.sparkles.explode(14, x, y);
+      return;
+    }
     if (f.kind === 'star') {
       this.addScore(50 + this.combo * 5, x, y);
       Sfx.star();

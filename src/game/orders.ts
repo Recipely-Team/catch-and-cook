@@ -44,13 +44,21 @@ export const pace = (ordersDone: number): { fall: number; every: number } => ({
 });
 
 /** What drops next: mostly what the order still needs, then other food, sprouts, stars. */
-export type Drop = { kind: 'food'; item: Ingredient } | { kind: 'sprout' } | { kind: 'star' };
+export type Power = 'magnet' | 'slowmo' | 'heartUp';
+export type Drop = { kind: 'food'; item: Ingredient } | { kind: 'sprout' } | { kind: 'star' } | { kind: 'power'; power: Power };
+
+/** Power-ups start after the first dish: magnet pulls needed food, slow-mo halves the fall, heart heals. */
+export const POWER_SECONDS: Readonly<Record<Power, number>> = { magnet: 6, slowmo: 5, heartUp: 0 };
 
 export const nextDrop = (o: Order, ordersDone: number, rnd: () => number = Math.random): Drop => {
   const r = rnd();
   const sproutChance = Math.min(0.26, 0.1 + ordersDone * 0.02);
   if (r < sproutChance) return { kind: 'sprout' };
   if (r < sproutChance + 0.08) return { kind: 'star' };
+  if (ordersDone >= 1 && r < sproutChance + 0.13) {
+    const p = rnd();
+    return { kind: 'power', power: p < 0.4 ? 'magnet' : p < 0.75 ? 'slowmo' : 'heartUp' };
+  }
   const need = missing(o);
   if (need.length > 0 && rnd() < 0.62) return { kind: 'food', item: need[Math.floor(rnd() * need.length)]! };
   return { kind: 'food', item: INGREDIENTS[Math.floor(rnd() * INGREDIENTS.length)]! };

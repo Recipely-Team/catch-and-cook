@@ -36,3 +36,16 @@ describe('orders', () => {
     expect(sprouts / drops.length).toBeLessThan(0.14);
   });
 });
+
+describe('power-ups', () => {
+  it('never drop before the first dish, and drop now and then after it', () => {
+    let seed = 7;
+    const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const o = newOrder(0);
+    expect(Array.from({ length: 2000 }, () => nextDrop(o, 0, rnd)).some((d) => d.kind === 'power')).toBe(false);
+    const later = Array.from({ length: 4000 }, () => nextDrop(o, 3, rnd));
+    const powers = later.filter((d) => d.kind === 'power').length / later.length;
+    expect(powers).toBeGreaterThan(0.03);
+    expect(powers).toBeLessThan(0.08);
+  });
+});
