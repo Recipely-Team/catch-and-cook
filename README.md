@@ -51,6 +51,16 @@ Needed ingredients in a row raise the multiplier up to ×5. Stars are a bonus. E
 <img src="docs/screenshots/title.jpg" alt="The title screen: the chef holding a bowl, ingredients floating, Tilt and Play buttons" width="70%" />
 </div>
 
+### Power-ups
+
+After the first dish, glowing power-ups start to fall now and then:
+
+| | Power-up | Effect |
+|---|---|---|
+| 🧲 | Magnet | For 6 s, the ingredients your order still needs drift towards the bowl |
+| ⏱ | Slow-mo | For 5 s, everything falls at half speed |
+| ❤️ | Heart | Gives back one heart |
+
 ### The menu
 
 Caprese Salad · Mushroom Omelette · Margherita · Berry Pancakes · Garden Frittata
