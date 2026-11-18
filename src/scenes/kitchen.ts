@@ -1,16 +1,16 @@
+import { fit } from '../systems/view';
 import * as Phaser from 'phaser';
 import { Feel } from '../config';
 import { SS } from '../systems/textures';
 
 /** The shared kitchen backdrop: tiled wall, a sunset window, utensils, and the counter the chef walks on. */
-export const drawKitchen = (scene: Phaser.Scene): void => {
-  const W = scene.scale.width;
-  const H = scene.scale.height;
+export const drawKitchen = (scene: Phaser.Scene, withUtensils = true): void => {
+  const { W, H } = fit(scene);
   scene.add.tileSprite(0, 0, W * SS, H * SS, 'wall').setOrigin(0).setScale(1 / SS);
   const shade = scene.add.graphics();
   shade.fillGradientStyle(0xffffff, 0xffffff, 0x7a4a2a, 0x7a4a2a, 0, 0, 0.2, 0.2).fillRect(0, 0, W, H);
   scene.add.image(W * 0.16, 150, 'window').setOrigin(0.5, 0).setScale(1 / SS).setAlpha(0.9);
-  scene.add.image(W * 0.84, 130, 'utensils').setOrigin(0.5, 0).setScale(1 / SS).setAlpha(0.55);
+  if (withUtensils) scene.add.image(W * 0.84, 130, 'utensils').setOrigin(0.5, 0).setScale(1 / SS).setAlpha(0.55);
   const top = H - Feel.counterHeight;
   const c = scene.add.graphics();
   c.fillStyle(0x9c5b2c).fillRect(0, top - 2, W, 30);

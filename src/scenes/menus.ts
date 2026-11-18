@@ -1,3 +1,4 @@
+import { fit, viewSize } from '../systems/view';
 import * as Phaser from 'phaser';
 import { SS, buildChefTextures, buildTextures } from '../systems/textures';
 import { Sfx } from '../systems/sfx';
@@ -23,7 +24,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    const msg = label(this, this.scale.width / 2, this.scale.height / 2, 'Washing the bowls…', 30);
+    const v = fit(this);
+    const msg = label(this, v.W / 2, v.H / 2, 'Washing the bowls…', 30);
     void buildTextures(this).then(() => {
       msg.destroy();
       GameKit.on((m) => {
@@ -45,9 +47,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const W = this.scale.width;
-    const H = this.scale.height;
-    drawKitchen(this);
+    const { W, H } = viewSize(this);
+    drawKitchen(this, false);
     const chef = this.add.image(W * 0.26, H - 146, 'chef-hello').setOrigin(0.5, 0.985).setScale(S * 2.1);
     this.add.image(W * 0.26, H - 146 - 262, 'bowl').setScale(S * 1.5);
     this.tweens.add({ targets: chef, scaleY: S * 2.16, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.InOut' });
@@ -93,8 +94,7 @@ export class OverScene extends Phaser.Scene {
   }
 
   create(data: { score: number; orders: number; seconds: number }): void {
-    const W = this.scale.width;
-    const H = this.scale.height;
+    const { W, H } = viewSize(this);
     drawKitchen(this);
     const best = readBest();
     const isBest = data.score > best;
@@ -110,7 +110,10 @@ export class OverScene extends Phaser.Scene {
     label(this, W / 2, H / 2 - 120, isBest ? 'New best!' : 'Kitchen closed!', 50, '#FFFFFF', '#E0663A');
     label(this, W / 2, H / 2 - 40, `${data.score}`, 72, '#FFC93C', '#7A4A2A');
     label(this, W / 2, H / 2 + 30, `${data.orders} dish${data.orders === 1 ? '' : 'es'} cooked · ${data.seconds}s`, 28, '#5A3424', '#FFF4E6');
-    button(this, W / 2 - 130, H / 2 + 130, 'Again', () => this.scene.start('play'), { w: 220, color: 0x8edb6a });
+    button(this, W / 2 - 130, H / 2 + 130, 'Again', () => {
+      Tilt.recenter();
+      this.scene.start('play');
+    }, { w: 220, color: 0x8edb6a });
     button(this, W / 2 + 130, H / 2 + 130, 'Menu', () => this.scene.start('title'), { w: 220, color: 0x8fb8d9 });
   }
 }

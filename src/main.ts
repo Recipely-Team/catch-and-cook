@@ -1,15 +1,20 @@
+import { K } from './systems/view';
 import * as Phaser from 'phaser';
+import '@fontsource/baloo-2/latin-800.css';
 import { VIEW_HEIGHT, VIEW_WIDTH } from './config';
 import { BootScene, OverScene, TitleScene } from './scenes/menus';
 import { PauseScene, PlayScene } from './scenes/play-scene';
 import { Tilt } from './systems/tilt';
 
 /** Catch & Cook — an endless catching game for Recipely's chef. Height fixed at 720, width fills the screen. */
+// The rounded game font ships with the game; text drawn before it loads would keep the fallback.
+await document.fonts.load('800 32px "Baloo 2"').catch(() => undefined);
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#2b1d17',
-  scale: { mode: Phaser.Scale.EXPAND, autoCenter: Phaser.Scale.CENTER_BOTH, width: VIEW_WIDTH, height: VIEW_HEIGHT },
+  scale: { mode: Phaser.Scale.EXPAND, autoCenter: Phaser.Scale.CENTER_BOTH, width: VIEW_WIDTH * K, height: VIEW_HEIGHT * K },
   input: { activePointers: 3 },
   render: { antialias: true, powerPreference: 'high-performance' },
   fps: { target: 60, smoothStep: true },

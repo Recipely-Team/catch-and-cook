@@ -1,42 +1,111 @@
-# Catch & Cook
+<div align="center">
 
-An endless catching game starring Recipely's chef. Orders come in (Caprese Salad, Mushroom
-Omelette, Margherita, Berry Pancakes, Garden Frittata); the chef holds a bowl over their head and
-catches what the order needs while dodging grumpy sprouts. Every finished dish speeds things up.
+# 🥣 Catch & Cook
 
-Second game of the Recipely game platform (PR #688, `docs/games-architecture-research.md`), and the
-test of its sensor decision: **tilt steering uses the WebView's standard `deviceorientation`
-event, not a native bridge** (`src/systems/tilt.ts`).
+### Fill the orders. Dodge the grumpy sprouts.
 
-## Run
+The Recipely chef holds a bowl over their head while ingredients rain into the kitchen.<br/>
+Catch what the order needs, skip the sprouts, and keep up as every dish speeds things up.
+
+[![Play now](https://img.shields.io/badge/play-recipely--catch--cook.pages.dev-E0663A?style=for-the-badge&labelColor=5A3424)](https://recipely-catch-cook.pages.dev)
+&nbsp;
+![Phaser 4](https://img.shields.io/badge/Phaser-4.2-5A3424?style=for-the-badge)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-5A3424?style=for-the-badge&logo=typescript&logoColor=FFC93C)
+![Tilt](https://img.shields.io/badge/steer-tilt%20·%20drag%20·%20keys-5A3424?style=for-the-badge)
+[![License AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-5A3424?style=for-the-badge)](#license)
+
+<br/>
+
+<img src="docs/screenshots/play.jpg" alt="The chef with a bowl over their head under falling cheese, with a Margherita order card at the top" width="860" />
+
+</div>
+
+<br/>
+
+## The game
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**🧾 Follow the order**<br/>
+The card at the top names a dish and counts what it still needs. Catch those and the dish is done.
+
+</td>
+<td width="33%" valign="top">
+
+**😠 Mind the sprouts**<br/>
+A grumpy sprout in the bowl costs a heart. Three, and the kitchen closes.
+
+</td>
+<td width="33%" valign="top">
+
+**🔥 Keep the combo**<br/>
+Needed ingredients in a row raise the multiplier up to ×5. Stars are a bonus. Each dish makes the rain faster.
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/screenshots/title.jpg" alt="The title screen: the chef holding a bowl, ingredients floating, Tilt and Play buttons" width="70%" />
+</div>
+
+### The menu
+
+Caprese Salad · Mushroom Omelette · Margherita · Berry Pancakes · Garden Frittata
+
+### Steering
+
+| | How |
+|---|---|
+| **Tilt** | On a phone, turn *Tilt* on in the menu (iOS asks once). However you hold the phone when you press *Play* counts as level; a small tilt does nothing, about 22° is full speed |
+| **Drag** | Touch anywhere below the order card; the chef glides under your finger |
+| **Keys** | ← → or A D |
+
+Tilt reads the browser's standard `deviceorientation` event (`src/systems/tilt.ts`). There is no
+native code: the same build steers by tilt inside the Recipely app and in a phone's browser.
+
+<br/>
+
+## Made for Recipely
+
+Catch & Cook runs inside the [Recipely](https://github.com/Recipely-Team/recipely) app and on the
+open web. It shares its foundations with [Kitchen Dash](https://github.com/Recipely-Team/kitchen-dash):
+
+- **Your chef**, drawn by the app's own rig and redrawn when the app sends your outfit.
+- **Game Kit v1** messages to talk to the app (`ready`, `score.submit`, `haptic`, `exit` out;
+  `launch`, `pause`, `chefChanged` in), with browser fallbacks outside it.
+- **Sharp rendering** on high-density screens (`src/systems/view.ts`), vector art rasterised at 2×,
+  synthesised sound and a bundled rounded font. No image or audio files.
+
+## Run it
 
 ```bash
 npm install
-npm run dev      # keyboard ← → / A D, or drag; on a phone turn "Tilt" on in the menu
-npm test         # order rules, pacing and drop mix (vitest)
-npm run build
+npm run dev        # local server, reachable from a phone on the same network
+npm test           # order rules, pacing and the drop mix
+npm run build      # dist/: one page, one script, the font
 ```
 
-## Controls
-
-| Input | How |
+| Area | Where |
 |---|---|
-| Tilt | Title → "Tilt: on" (iOS asks once, inside that tap). The angle at "Play" counts as level; 2.5° dead zone, full speed at 22° |
-| Drag | Touch anywhere below the HUD; the chef eases under the finger |
-| Keys | ← → or A D |
+| Orders, pacing, drops | `src/game/orders.ts` (pure, unit-tested) |
+| The round | `src/scenes/play-scene.ts` |
+| Tilt | `src/systems/tilt.ts` |
+| Hosting | `public/_headers`: Cloudflare Pages with a strict Content-Security-Policy |
 
-## Shared with Kitchen Dash
+**Measured** on desktop Chrome: 60 fps with drops falling; 392 KB gzipped, engine included.
+A scripted player finished 3 dishes in 30 seconds without losing a heart.
 
-`src/art/*`, `src/chef/*` (the app's chef rig), `src/systems/sfx.ts`, `src/systems/game-kit.ts`,
-`src/scenes/ui.ts` are copies from `recipely-game-kitchen`. When a third game arrives they should
-move into one shared package (e.g. `@recipely/game-kit`).
+<br/>
 
-## Measured (desktop Chrome, 2026-11-18)
+## License
 
-- 60 fps with drops falling, WebGL.
-- Auto-player (steers to needed food, away from sprouts): 3 dishes, 1665 points in 30 s, no hearts lost.
-- Sprout-catching run ends the game on the third sprout; "New best" and the result card show.
-- Synthetic orientation events: 3° → 0 (dead zone), 14° → 0.44, 25° → 1.0, −12° → −0.64; the chef
-  moved right then left with the tilt.
+The code is [AGPL-3.0](LICENSE). The Recipely name, logo and chef character are trademarks of
+Recipely and are not covered by the code licence.
 
-Not yet measured: a real phone's sensor latency and feel (the plan's Phase 1 device test).
+<div align="center">
+<br/>
+<sub>Part of the <a href="https://github.com/Recipely-Team">Recipely Team</a> games · Report a vulnerability privately to <b>recep@recipely.net</b></sub>
+</div>

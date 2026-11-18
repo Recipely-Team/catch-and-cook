@@ -1,3 +1,4 @@
+import { fit, pointerView, viewSize } from '../systems/view';
 import * as Phaser from 'phaser';
 import { Feel } from '../config';
 import { SS } from '../systems/textures';
@@ -67,8 +68,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
-    const W = this.scale.width;
-    const H = this.scale.height;
+    const { W, H } = viewSize(this);
     drawKitchen(this);
     this.x = W / 2;
     const floor = H - Feel.counterHeight + 4;
@@ -83,10 +83,12 @@ export class PlayScene extends Phaser.Scene {
     }
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       Sfx.unlock();
-      if (p.y > 120) this.dragX = p.x;
+      const v = pointerView(p);
+      if (v.y > 120) this.dragX = v.x;
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (p.isDown && p.y > 120) this.dragX = p.x;
+      const v = pointerView(p);
+      if (p.isDown && v.y > 120) this.dragX = v.x;
     });
     this.input.on('pointerup', () => (this.dragX = null));
 
@@ -120,7 +122,7 @@ export class PlayScene extends Phaser.Scene {
   override update(_t: number, delta: number): void {
     if (this.isOver) return;
     const dt = Math.min(delta, 34) / 1000;
-    const W = this.scale.width;
+    const { W } = viewSize(this);
     const margin = 70;
 
     // Steering: tilt, then finger, then keys.
@@ -135,7 +137,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.x === margin || this.x === W - margin) this.vx = 0;
 
     const lean = Phaser.Math.Clamp(this.vx / Feel.chefSpeed, -1, 1);
-    const floor = this.scale.height - Feel.counterHeight + 4;
+    const floor = viewSize(this).H - Feel.counterHeight + 4;
     const bob = Math.abs(Math.sin(this.time.now / 90)) * Math.min(1, Math.abs(lean)) * -5;
     this.chef.setPosition(this.x, floor + bob).setRotation(lean * 0.1);
     if (Math.abs(lean) > 0.05) this.chef.setScale(S * 1.25 * Math.sign(lean), S * 1.25);
@@ -157,7 +159,7 @@ export class PlayScene extends Phaser.Scene {
       f.img.rotation += f.spin * dt;
       const inX = Math.abs(f.img.x - this.bowl.x) < Feel.bowlWidth / 2;
       if (f.img.active && f.img.y > rimY - 10 && f.img.y < rimY + 26 && inX) this.caught(f);
-      else if (f.img.active && f.img.y > this.scale.height - Feel.counterHeight - 10) this.missed(f);
+      else if (f.img.active && f.img.y > viewSize(this).H - Feel.counterHeight - 10) this.missed(f);
     }
     this.falling = this.falling.filter((f) => f.img.active);
   }
@@ -165,7 +167,7 @@ export class PlayScene extends Phaser.Scene {
   private spawn(fall: number): void {
     const d = nextDrop(this.order, this.ordersDone);
     const key = d.kind === 'food' ? d.item : d.kind;
-    const x = Phaser.Math.Between(90, this.scale.width - 90);
+    const x = Phaser.Math.Between(90, viewSize(this).W - 90);
     const img = this.add.image(x, -40, key).setScale(S * (d.kind === 'star' ? 1.3 : 1.1)).setDepth(8);
     this.falling.push({ img, kind: d.kind, ...(d.kind === 'food' ? { item: d.item } : {}), spin: (Math.random() - 0.5) * 3, vy: fall * 0.6 });
   }
@@ -247,7 +249,7 @@ export class PlayScene extends Phaser.Scene {
   private drawOrder(isNew: boolean): void {
     const L = this.hud.orderLayer;
     L.removeAll(true);
-    const W = this.scale.width;
+    const { W } = viewSize(this);
     const entries = Object.entries(this.order.recipe.needs) as [Ingredient, number][];
     const name = label(this, 0, 0, this.order.recipe.name, 26, '#B0703E', '#FFF4E6');
     const w = Math.max(name.width + 40, entries.length * 78 + 30);
@@ -280,8 +282,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(): void {
-    const W = this.scale.width;
-    const H = this.scale.height;
+    const { W, H } = fit(this);
     this.add.rectangle(W / 2, H / 2, W, H, 0x2b1d17, 0.55).setInteractive();
     card(this, W / 2, H / 2, 440, 340);
     label(this, W / 2, H / 2 - 110, 'Paused', 50);
