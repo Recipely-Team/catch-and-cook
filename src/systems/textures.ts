@@ -23,6 +23,14 @@ const bowl: SpriteArt = {
 
 const sized = (svg: string, w: number, h: number): string => svg.replace(/<svg([^>]*?)width="[^"]*"([^>]*?)height="[^"]*"/, `<svg$1width="${w}"$2height="${h}"`);
 
+const loadImage = (svg: string): Promise<HTMLImageElement> =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('svg failed'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
+
 const add = (scene: Phaser.Scene, key: string, svg: string, w: number, h: number): Promise<void> =>
   new Promise((resolve, reject) => {
     const img = new Image();
@@ -35,8 +43,30 @@ const add = (scene: Phaser.Scene, key: string, svg: string, w: number, h: number
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized(svg, w * SS, h * SS))}`;
   });
 
-export const buildChefTextures = (scene: Phaser.Scene, look: unknown = defaultChefLook): Promise<void[]> =>
-  Promise.all(MOODS.map((m) => add(scene, `chef-${m}`, chefSvg(look, m).replace('<svg ', `<svg width="${CHEF_W}" height="${CHEF_H}" `), CHEF_W, CHEF_H)));
+/**
+ * Chef textures for one look; called again when the app sends a new look (Game Kit `launch`,
+ * `chefChanged`). Each mood is a canvas texture that is repainted in place: removing a texture that
+ * images on screen still use crashes Phaser ("reading 'resolution'"), so the key never goes away.
+ */
+export const buildChefTextures = async (scene: Phaser.Scene, look: unknown = defaultChefLook): Promise<void> => {
+  const w = CHEF_W * SS;
+  const h = CHEF_H * SS;
+  const imgs = await Promise.all(
+    MOODS.map((mood) => loadImage(sized(chefSvg(look, mood).replace('<svg ', `<svg width="${CHEF_W}" height="${CHEF_H}" `), w, h))),
+  );
+  MOODS.forEach((mood, i) => {
+    const key = `chef-${mood}`;
+    const img = imgs[i];
+    if (img === undefined) return;
+    const existing = scene.textures.exists(key) ? scene.textures.get(key) : null;
+    if (existing !== null && !(existing instanceof Phaser.Textures.CanvasTexture)) return;
+    const tex = existing ?? scene.textures.createCanvas(key, w, h);
+    if (tex === null) return;
+    tex.context.clearRect(0, 0, w, h);
+    tex.context.drawImage(img, 0, 0, w, h);
+    tex.refresh();
+  });
+};
 
 export const buildTextures = async (scene: Phaser.Scene): Promise<void> => {
   const jobs: Promise<unknown>[] = Object.entries(spriteArt).map(([k, a]) => add(scene, k, a.svg, a.w, a.h));
