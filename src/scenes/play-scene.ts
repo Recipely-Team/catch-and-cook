@@ -4,7 +4,7 @@ import { Feel } from '../config';
 import { SS } from '../systems/textures';
 import { Sfx } from '../systems/sfx';
 import { Tilt } from '../systems/tilt';
-import { GameKit } from '../systems/game-kit';
+import { GameKit, HOST_CLOSE_ROOM } from '../systems/game-kit';
 import { POWER_SECONDS, catchInto, missing, newOrder, nextDrop, pace, type Ingredient, type Order, type Power } from '../game/orders';
 import { drawKitchen } from './kitchen';
 import { button, card, label } from './ui';
@@ -98,10 +98,12 @@ export class PlayScene extends Phaser.Scene {
     });
     this.input.on('pointerup', () => (this.dragX = null));
 
+    // Inside the Recipely app its close button sits top-left: the hearts and score start after it.
+    const L = GameKit.isHosted() ? HOST_CLOSE_ROOM : 0;
     this.hud = {
-      hearts: Array.from({ length: Feel.maxHearts }, (_, i) => this.add.image(46 + i * 46, 44, 'heart').setScale(S * 1.15).setDepth(30)),
-      score: label(this, 40, 100, '0', 34).setOrigin(0, 0.5).setDepth(30),
-      combo: label(this, 40, 146, '', 26, '#FFC93C', '#7A4A2A').setOrigin(0, 0.5).setDepth(30),
+      hearts: Array.from({ length: Feel.maxHearts }, (_, i) => this.add.image(L + 46 + i * 46, 44, 'heart').setScale(S * 1.15).setDepth(30)),
+      score: label(this, L + 40, 100, '0', 34).setOrigin(0, 0.5).setDepth(30),
+      combo: label(this, L + 40, 146, '', 26, '#FFC93C', '#7A4A2A').setOrigin(0, 0.5).setDepth(30),
       orderLayer: this.add.container(0, 0).setDepth(30),
     };
     button(this, W - 56, 50, 'II', () => this.togglePause(), { w: 72, h: 68, color: 0x8fb8d9, size: 30 }).setDepth(31);
