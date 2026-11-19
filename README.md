@@ -89,6 +89,12 @@ open web. It shares its foundations with [Kitchen Dash](https://github.com/Recip
 - **Sharp rendering** on high-density screens (`src/systems/view.ts`), vector art rasterised at 2×,
   synthesised sound and a bundled rounded font. No image or audio files.
 
+### Inside the app
+
+The Recipely app lists the game from its server catalogue and opens it full screen in landscape.
+A deploy here reaches every installed app on its next open — no app release. Inside the app the
+hearts and score move right to leave room for the app's close button.
+
 ## Run it
 
 ```bash
