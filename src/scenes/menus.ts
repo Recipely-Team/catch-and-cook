@@ -1,3 +1,4 @@
+import { setLocale, t } from '../i18n';
 import { fit, viewSize } from '../systems/view';
 import * as Phaser from 'phaser';
 import { SS, buildChefTextures, buildTextures } from '../systems/textures';
@@ -25,13 +26,15 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     const v = fit(this);
-    const msg = label(this, v.W / 2, v.H / 2, 'Washing the bowls…', 30);
+    const msg = label(this, v.W / 2, v.H / 2, t('cc.loading'), 30);
     void buildTextures(this).then(() => {
       msg.destroy();
       GameKit.on((m) => {
         if (m.type === 'launch') {
           if (m.payload.settings?.sound === false) Sfx.setMuted(true);
           if (m.payload.chef !== undefined) void buildChefTextures(this, m.payload.chef);
+          // The app's language: redraw the title screen in it if that is what is showing.
+          if (setLocale(m.payload.locale) && this.scene.isActive('title')) this.scene.get('title').scene.restart();
         } else if (m.type === 'chefChanged') void buildChefTextures(this, m.payload.chef);
         else if (m.type === 'pause') this.game.events.emit('kit-pause', true);
       });
@@ -59,13 +62,13 @@ export class TitleScene extends Phaser.Scene {
 
     const cx = W * 0.64;
     label(this, cx, 120, 'Catch & Cook', 88, '#FFFFFF', '#E0663A');
-    label(this, cx, 190, 'Fill the orders. Dodge the grumpy sprouts.', 26, '#5A3424', '#FFF4E6');
+    label(this, cx, 190, t('cc.tagline'), 26, '#5A3424', '#FFF4E6');
     card(this, cx, 320, 520, 150);
-    label(this, cx, 280, 'Steer: tilt the phone, drag, or ← →', 24, '#5A3424', '#FFF4E6');
+    label(this, cx, 280, t('cc.steer'), 24, '#5A3424', '#FFF4E6');
     const best = readBest();
-    label(this, cx, 330, best > 0 ? `Best score ${best}` : 'Catch what the order needs', 28, '#B0703E', '#FFF4E6');
+    label(this, cx, 330, best > 0 ? t('cc.best', { n: best }) : t('cc.hint'), 28, '#B0703E', '#FFF4E6');
 
-    const tiltText = (): string => (Tilt.isOn() ? 'Tilt: on' : 'Tilt: off');
+    const tiltText = (): string => (Tilt.isOn() ? t('cc.tiltOn') : t('cc.tiltOff'));
     const tiltBtn = button(
       this,
       cx - 150,
@@ -79,7 +82,7 @@ export class TitleScene extends Phaser.Scene {
       { w: 240, color: 0x8edb6a, size: 30 },
     );
     if (!Tilt.isSupported()) tiltBtn.setVisible(false);
-    button(this, Tilt.isSupported() ? cx + 150 : cx, H - 220, 'Play', () => {
+    button(this, Tilt.isSupported() ? cx + 150 : cx, H - 220, t('play'), () => {
       Sfx.unlock();
       Tilt.recenter();
       this.cameras.main.fadeOut(200, 43, 29, 23);
@@ -107,13 +110,13 @@ export class OverScene extends Phaser.Scene {
     }
     card(this, W / 2, H / 2 - 20, 600, 470);
     this.add.image(W / 2, H / 2 - 210, data.orders > 0 ? 'chef-success' : 'chef-sorry').setScale(S * 1.05);
-    label(this, W / 2, H / 2 - 120, isBest ? 'New best!' : 'Kitchen closed!', 50, '#FFFFFF', '#E0663A');
+    label(this, W / 2, H / 2 - 120, isBest ? t('cc.newBest') : t('cc.closed'), 50, '#FFFFFF', '#E0663A');
     label(this, W / 2, H / 2 - 40, `${data.score}`, 72, '#FFC93C', '#7A4A2A');
-    label(this, W / 2, H / 2 + 30, `${data.orders} dish${data.orders === 1 ? '' : 'es'} cooked · ${data.seconds}s`, 28, '#5A3424', '#FFF4E6');
-    button(this, W / 2 - 130, H / 2 + 130, 'Again', () => {
+    label(this, W / 2, H / 2 + 30, t('cc.summary', { n: data.orders, s: data.seconds }), 28, '#5A3424', '#FFF4E6');
+    button(this, W / 2 - 130, H / 2 + 130, t('again'), () => {
       Tilt.recenter();
       this.scene.start('play');
     }, { w: 220, color: 0x8edb6a });
-    button(this, W / 2 + 130, H / 2 + 130, 'Menu', () => this.scene.start('title'), { w: 220, color: 0x8fb8d9 });
+    button(this, W / 2 + 130, H / 2 + 130, t('menu'), () => this.scene.start('title'), { w: 220, color: 0x8fb8d9 });
   }
 }

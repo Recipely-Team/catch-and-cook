@@ -95,6 +95,10 @@ The Recipely app lists the game from its server catalogue and opens it full scre
 A deploy here reaches every installed app on its next open — no app release. Inside the app the
 hearts and score move right to leave room for the app's close button.
 
+## Languages
+
+All 14 Recipely app languages. The game uses the app's language from the launch message, or the browser's outside the app. Every string is a row in `src/i18n.ts` (shared with Kitchen Dash); `tests/i18n.test.ts` checks each row has all 14 languages and the same placeholders.
+
 ## Run it
 
 ```bash

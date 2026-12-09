@@ -1,13 +1,15 @@
 import * as Phaser from 'phaser';
 import { spriteArt, type SpriteArt } from '../art/sprite-art';
 import { themes, utensilsArt, wallArt, windowArt } from '../art/backdrop-art';
-import { chefSvg, defaultChefLook } from '../chef/chef-art.generated.js';
+import { chefSvg, chefWalkSvg, defaultChefLook } from '../chef/chef-art.generated.js';
 
 /** Art is rasterised at 2× and drawn at ½ so it is sharp on phone screens. */
 export const SS = 2;
 export const CHEF_W = 96;
 export const CHEF_H = Math.round((CHEF_W * 276) / 240);
 const MOODS = ['idle', 'happy', 'surprised', 'sorry', 'success', 'hello'] as const;
+/** Walk-cycle frames (`chef-walk-0` … `chef-walk-3`): feet step, body bobs, arms swing. */
+export const CHEF_WALK_FRAMES = 4;
 
 const bowl: SpriteArt = {
   w: 150,
@@ -51,11 +53,12 @@ const add = (scene: Phaser.Scene, key: string, svg: string, w: number, h: number
 export const buildChefTextures = async (scene: Phaser.Scene, look: unknown = defaultChefLook): Promise<void> => {
   const w = CHEF_W * SS;
   const h = CHEF_H * SS;
-  const imgs = await Promise.all(
-    MOODS.map((mood) => loadImage(sized(chefSvg(look, mood).replace('<svg ', `<svg width="${CHEF_W}" height="${CHEF_H}" `), w, h))),
-  );
-  MOODS.forEach((mood, i) => {
-    const key = `chef-${mood}`;
+  const frames: { key: string; svg: string }[] = [
+    ...MOODS.map((mood) => ({ key: `chef-${mood}`, svg: chefSvg(look, mood) })),
+    ...Array.from({ length: CHEF_WALK_FRAMES }, (_, i) => ({ key: `chef-walk-${i}`, svg: chefWalkSvg(look, i) })),
+  ];
+  const imgs = await Promise.all(frames.map((f) => loadImage(sized(f.svg.replace('<svg ', `<svg width="${CHEF_W}" height="${CHEF_H}" `), w, h))));
+  frames.forEach(({ key }, i) => {
     const img = imgs[i];
     if (img === undefined) return;
     const existing = scene.textures.exists(key) ? scene.textures.get(key) : null;

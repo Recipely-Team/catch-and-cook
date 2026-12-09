@@ -1,7 +1,8 @@
+import { t, tl } from '../i18n';
 import { fit, pointerView, viewSize } from '../systems/view';
 import * as Phaser from 'phaser';
 import { Feel } from '../config';
-import { SS } from '../systems/textures';
+import { CHEF_WALK_FRAMES, SS } from '../systems/textures';
 import { Sfx } from '../systems/sfx';
 import { Tilt } from '../systems/tilt';
 import { GameKit, HOST_CLOSE_ROOM } from '../systems/game-kit';
@@ -33,6 +34,8 @@ export class PlayScene extends Phaser.Scene {
   private bowl!: Phaser.GameObjects.Image;
   private x = 0;
   private vx = 0;
+  /** Walk-cycle phase: advances with the distance walked, so faster steps look faster. */
+  private walkPhase = 0;
   private dragX: number | null = null;
   private falling: Falling[] = [];
   private order!: Order;
@@ -107,7 +110,7 @@ export class PlayScene extends Phaser.Scene {
       orderLayer: this.add.container(0, 0).setDepth(30),
     };
     button(this, W - 56, 50, 'II', () => this.togglePause(), { w: 72, h: 68, color: 0x8fb8d9, size: 30 }).setDepth(31);
-    if (Tilt.isOn()) label(this, W - 150, 50, 'tilt', 22, '#5A3424', '#FFF4E6').setDepth(31);
+    if (Tilt.isOn()) label(this, W - 150, 50, t('cc.tilt'), 22, '#5A3424', '#FFF4E6').setDepth(31);
     this.powerHud = {
       icon: this.add.image(W - 56, 128, 'magnet').setScale(S * 1.05).setDepth(31).setVisible(false),
       text: label(this, W - 56, 168, '', 22, '#FFFFFF', '#5A3424').setDepth(31),
@@ -157,12 +160,18 @@ export class PlayScene extends Phaser.Scene {
 
     const lean = Phaser.Math.Clamp(this.vx / Feel.chefSpeed, -1, 1);
     const floor = viewSize(this).H - Feel.counterHeight + 4;
-    const bob = Math.abs(Math.sin(this.time.now / 90)) * Math.min(1, Math.abs(lean)) * -5;
+    const isWalking = Math.abs(lean) > 0.12;
+    this.walkPhase += Math.abs(this.vx * dt) / 22;
+    // The walk frames carry the step bounce; the old bob only remains as a light sway.
+    const bob = isWalking ? 0 : Math.sin(this.time.now / 400) * 1.2;
     this.chef.setPosition(this.x, floor + bob).setRotation(lean * 0.1);
     if (Math.abs(lean) > 0.05) this.chef.setScale(S * 1.25 * Math.sign(lean), S * 1.25);
     this.bowl.setPosition(this.x + lean * 10, floor - 160 + bob).setRotation(lean * 0.08);
     this.moodHold = Math.max(0, this.moodHold - delta);
-    if (this.moodHold === 0 && this.chef.texture.key !== 'chef-idle') this.chef.setTexture('chef-idle');
+    if (this.moodHold === 0) {
+      const key = isWalking ? `chef-walk-${Math.floor(this.walkPhase) % CHEF_WALK_FRAMES}` : 'chef-idle';
+      if (this.chef.texture.key !== key) this.chef.setTexture(key);
+    }
 
     // Drops.
     const p = pace(this.ordersDone);
@@ -224,7 +233,7 @@ export class PlayScene extends Phaser.Scene {
         this.hud.hearts.forEach((h, i) => h.setTexture(i < this.hearts ? 'heart' : 'heartEmpty'));
       } else if (pw === 'magnet') this.magnetT = POWER_SECONDS.magnet;
       else this.slowT = POWER_SECONDS.slowmo;
-      this.addScore(25, x, y, pw === 'magnet' ? 'Magnet!' : pw === 'slowmo' ? 'Slow-mo!' : '+1 heart');
+      this.addScore(25, x, y, pw === 'magnet' ? t('cc.magnet') : pw === 'slowmo' ? t('cc.slow') : t('cc.heart'));
       this.chef.setTexture('chef-happy');
       this.moodHold = 700;
       Sfx.star();
@@ -280,12 +289,12 @@ export class PlayScene extends Phaser.Scene {
   private addScore(n: number, x: number, y: number, text = `+${n}`): void {
     this.score += n;
     this.hud.score.setText(String(this.score));
-    const t = label(this, x, y, text, text.length > 5 ? 34 : 26, '#FFFFFF', '#E0663A').setDepth(25);
-    this.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: text.length > 5 ? 1300 : 700, ease: 'Quad.Out', onComplete: () => t.destroy() });
+    const pop = label(this, x, y, text, text.length > 5 ? 34 : 26, '#FFFFFF', '#E0663A').setDepth(25);
+    this.tweens.add({ targets: pop, y: y - 70, alpha: 0, duration: text.length > 5 ? 1300 : 700, ease: 'Quad.Out', onComplete: () => pop.destroy() });
   }
 
   private drawCombo(): void {
-    this.hud.combo.setText(this.combo >= 3 ? `combo ×${Math.min(5, 1 + Math.floor(this.combo / 3))}` : '');
+    this.hud.combo.setText(this.combo >= 3 ? t('cc.combo', { n: Math.min(5, 1 + Math.floor(this.combo / 3)) }) : '');
   }
 
   /** The order card at the top: recipe name and each ingredient with how many are still needed. */
@@ -294,7 +303,7 @@ export class PlayScene extends Phaser.Scene {
     L.removeAll(true);
     const { W } = viewSize(this);
     const entries = Object.entries(this.order.recipe.needs) as [Ingredient, number][];
-    const name = label(this, 0, 0, this.order.recipe.name, 26, '#B0703E', '#FFF4E6');
+    const name = label(this, 0, 0, tl(this.order.recipe.name), 26, '#B0703E', '#FFF4E6');
     const w = Math.max(name.width + 40, entries.length * 78 + 30);
     L.add(card(this, W / 2, 70, w, 124, 22));
     name.setPosition(W / 2, 30);
@@ -328,12 +337,12 @@ export class PauseScene extends Phaser.Scene {
     const { W, H } = fit(this);
     this.add.rectangle(W / 2, H / 2, W, H, 0x2b1d17, 0.55).setInteractive();
     card(this, W / 2, H / 2, 440, 340);
-    label(this, W / 2, H / 2 - 110, 'Paused', 50);
-    button(this, W / 2, H / 2 - 10, 'Resume', () => {
+    label(this, W / 2, H / 2 - 110, t('paused'), 50);
+    button(this, W / 2, H / 2 - 10, t('resume'), () => {
       this.scene.stop();
       this.scene.resume('play');
     });
-    button(this, W / 2, H / 2 + 85, 'Menu', () => {
+    button(this, W / 2, H / 2 + 85, t('menu'), () => {
       this.scene.stop('play');
       this.scene.start('title');
     }, { color: 0x8fb8d9 });
