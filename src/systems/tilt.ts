@@ -14,7 +14,7 @@ let zero: number | null = null;
 let on = false;
 
 const angleOf = (e: DeviceOrientationEvent): number => {
-  const a = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) as number;
+  const a = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0);
   const beta = e.beta ?? 0;
   const gamma = e.gamma ?? 0;
   if (a === 90) return beta;
