@@ -1,5 +1,5 @@
 import { fit } from '../systems/view';
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 import { Feel } from '../config';
 import { SS } from '../systems/textures';
 
