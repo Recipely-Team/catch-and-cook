@@ -15,7 +15,7 @@
     "check:size": "node scripts/assert-bundle-size.mjs 440"
   },
   "dependencies": {
-    "@fontsource/baloo-2": "^5.3.0",
+    "@fontsource/baloo-2": "^5.3.1",
     "phaser": "^4.2.1"
   },
   "devDependencies": {
